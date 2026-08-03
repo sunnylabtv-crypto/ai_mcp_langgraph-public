@@ -11,6 +11,13 @@ A customer-inquiry workflow built as a **LangGraph `StateGraph`** on top of an *
 - **Direct MCP session calls** — nodes call `call_mcp_tool()` against the MCP server, deliberately bypassing `langchain-mcp-adapters`' output validation, which rejected valid tool payloads
 - **Served, not scripted** — FastAPI + Swagger, with an endpoint that renders the graph so you can see the executed path
 
+![Customer Inquiry Workflow as a compiled StateGraph — 9 nodes across fetch, analyze, branch on new versus existing customer, RAG product search, reply generation, send, and meeting scheduling.](assets/customer-inquiry-workflow.png)
+
+## Where this sits among the alternatives
+The same MCP tool layer can be driven three different ways. This repo is the middle column — and the reason it exists is that the middle column is what regulated, repetitive work actually needs:
+
+![Three orchestration approaches compared — autonomous where the model decides at runtime, developer-designed where the graph decides, and ontology-driven where policy decides.](assets/orchestration-approaches.svg)
+
 ## The workflow
 ```
 [START]
@@ -40,16 +47,22 @@ A customer-inquiry workflow built as a **LangGraph `StateGraph`** on top of an *
             ↓
          [END]
 ```
-**9 nodes, 3 of them AI.** The other 6 are deterministic API calls — the same "LLM only where the answer depends on context" boundary the flagship repo formalizes with an ontology.
+**9 nodes: 5 API calls, 3 AI, 1 pure logic.** The AI never chooses what runs next — the graph does. That's the same "LLM only where the answer depends on context" boundary the flagship repo later formalizes with an ontology.
 
 ## Architecture
 ```
-HTTP client ──► FastAPI (:7002)  ──►  LangGraph StateGraph
-                                            │  call_mcp_tool()
-                                            ▼
-                                   FastMCP server (:8000)
-                                   Gmail · Salesforce · Calendar · RAG
+Browser / mobile / HTTP client
+        │  HTTP
+        ▼
+LangGraph server (:7002)   FastAPI + compiled StateGraph
+        │  call_mcp_tool()  — direct MCP session
+        ▼
+Single-agent MCP server (:8000)      log API :8001  ·  dashboard :8501
+   tool level — Gmail · Salesforce · Calendar · RAG (ChromaDB)
 ```
+This one attaches at **tool level** on the single-agent server, not at agent level on the multi-agent server — the graph already knows the sequence, so it doesn't need an orchestrator agent underneath it.
+
+![The LangGraph server in the context of the whole stack — the multi-agent server on :9000 serving Claude, Cursor, and ADK clients, and the single-agent server on :8000 serving this LangGraph workflow.](assets/langgraph-in-context.png)
 
 ### Endpoints
 | Method | Path | Purpose |
@@ -74,6 +87,7 @@ langgraph_app/
   utils/config.py, parse_result.py
   server.py                      # FastAPI app
 main.py                          # entrypoint (uvicorn, port 7002)
+assets/                          # workflow + architecture diagrams
 .github/workflows/               # CI/CD (placeholders for project/VM)
 Dockerfile
 .env.example                     # required env vars (no real keys)
@@ -112,6 +126,10 @@ docker build -t langgraph-mcp . && docker run -p 7002:7002 --env-file .env langg
 
 ## Note
 Public **portfolio showcase**. Credentials/tokens and infrastructure identifiers were removed before publishing; configure your own `.env` to run.
+
+## License
+[MIT](LICENSE) — free to use, modify, and distribute with attribution. Provided as is, without warranty.
+The third-party services it integrates with (OpenAI, Google, Salesforce) are governed by their own terms; the diagrams and screenshots under `assets/` are the author's own work.
 
 ---
 **SunnyLab** — building agentic AI in public · Medium [@sunnylabtv](https://medium.com/@sunnylabtv) · YouTube [@sunnylabtv](https://www.youtube.com/@sunnylabtv)
