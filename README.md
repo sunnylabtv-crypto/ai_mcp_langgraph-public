@@ -4,6 +4,8 @@ A customer-inquiry workflow built as a **LangGraph `StateGraph`** on top of an *
 
 > Part of the **SunnyLab** build series validating the same agent ideas across frameworks (MCP, LangGraph, Google ADK). The contrast worth noting: in the MCP-native version an **LLM orchestrator decides** which agent runs next; here the **developer decides** — the graph is explicit, so the path is inspectable and reproducible, and the LLM is used only inside 3 of the 9 nodes. Sanitized public showcase — secrets/infra removed; configure your own `.env`.
 
+![Stage 4 of the series — the autonomous orchestrator replaced by an explicit LangGraph StateGraph of nine nodes with one conditional branch, only three of them AI, over the same MCP server and RAG vector store.](assets/architecture-hero.png)
+
 ## What it demonstrates
 - **An explicit state machine over an implicit agent loop** — deterministic routing, no "hope the planner picks right"
 - **Conditional branching on real business state** — new customer vs. existing changes the path
